@@ -886,6 +886,208 @@ Public Class SettingClass
         Catch ex As Exception
         End Try
     End Sub
+
+    Public Sub DeleteBooking(bookingId As String)
+        ' GANTI JUGA DI BOE BOOS
+        Try
+            If String.IsNullOrEmpty(bookingId) Then Exit Sub
+
+            Dim bookingData As DataRow = GetDataRow("SELECT Bookings.*, FabricColours.Name AS FabricColourNames, Logins.FullName AS CreatedName, Customers.Name AS CustomerName, Customers.CompanyId AS CompanyId, Companys.Name AS CompanyName FROM Bookings LEFT JOIN Logins ON Bookings.CreatedBy=Logins.Id LEFT JOIN Customers ON Bookings.CustomerId=Customers.Id LEFT JOIN Companys ON Customers.CompanyId=Companys.Id LEFT JOIN FabricColours ON Bookings.Type = 'FabricColours' AND FabricColours.Id = TRY_CONVERT(INT, Bookings.DataId) WHERE Bookings.Id='" & bookingId & "'")
+            If bookingData Is Nothing Then Exit Sub
+
+            Dim customerId As String = bookingData("CustomerId").ToString()
+            Dim customerName As String = bookingData("CustomerName").ToString()
+            Dim createdName As String = bookingData("CreatedName").ToString()
+            Dim companyId As String = bookingData("CompanyId").ToString()
+            Dim companyName As String = bookingData("CompanyName").ToString()
+            Dim dataName As String = bookingData("FabricColourNames").ToString()
+            Dim bookingRoll As String = bookingData("Roll").ToString()
+            Dim bookingDesc As String = bookingData("Description").ToString()
+
+            Dim mailData As DataRow = GetDataRow("SELECT * FROM Mailings WHERE CompanyId='" & companyId & "' AND Name='Delete Booking' AND Status='Active'")
+            If mailData Is Nothing Then Exit Sub
+
+            Dim mailServer As String = mailData("Server").ToString()
+            Dim mailHost As String = mailData("Host").ToString()
+            Dim mailPort As Integer = mailData("Port")
+            Dim mailAccount As String = mailData("Account").ToString()
+            Dim mailPassword As String = mailData("Password").ToString()
+            Dim mailAlias As String = mailData("Alias").ToString()
+            Dim mailSubject As String = mailData("Subject").ToString()
+            Dim mailTo As String = mailData("To").ToString()
+            Dim mailCc As String = mailData("Cc").ToString()
+            Dim mailBcc As String = mailData("Bcc").ToString()
+            Dim mailNetworkCredentials As Boolean = mailData("NetworkCredentials")
+            Dim mailDefaultCredentials As Boolean = mailData("DefaultCredentials")
+            Dim mailEnableSSL As Boolean = mailData("EnableSSL")
+
+            Dim mailBody As String = String.Empty
+
+            mailBody &= "<html>"
+            mailBody &= "<body style='margin:0; padding:0; background-color:#f5f6f8; font-family:Arial,Helvetica,sans-serif;'>"
+
+            mailBody &= "<table width='100%' cellpadding='0' cellspacing='0' border='0' style='background-color:#f5f6f8; padding:35px 15px;'>"
+            mailBody &= "<tr><td align='center'>"
+
+            mailBody &= "<table width='800' cellpadding='0' cellspacing='0' border='0' style='max-width:800px; width:100%; background-color:#ffffff;'>"
+
+            ' Header
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:35px 40px 28px; border-bottom:3px solid #263746;'>"
+            mailBody &= "<div style='font-size:11px; letter-spacing:2px; color:#89939e; text-transform:uppercase;'>BOOKING NOTIFICATION</div>"
+            mailBody &= "<div style='font-size:25px; line-height:1.4; font-weight:bold; color:#263746; margin-top:12px;'>Booking Successfully Deleted</div>"
+            mailBody &= "<div style='font-size:13px; color:#7b8490; margin-top:8px;'>This booking has been successfully removed from our system.</div>"
+            mailBody &= "</td>"
+            mailBody &= "</tr>"
+
+            ' Main Content
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:35px 40px 20px;'>"
+
+            mailBody &= "<div style='font-size:15px; color:#263746; line-height:1.6;'>Dear <b>" & customerName & "</b>,</div>"
+
+            mailBody &= "<div style='font-size:14px; line-height:1.9; color:#626d79; margin-top:15px;'>"
+            mailBody &= "We would like to inform you that your booking has been successfully deleted from our system."
+            mailBody &= "<br /><br />"
+            mailBody &= "Please refer to the booking details below for your records."
+            mailBody &= "<br /><br />"
+            mailBody &= "If you have any questions or require further assistance, please do not hesitate to contact our team."
+            mailBody &= "</div>"
+
+            ' Booking Information
+            mailBody &= "<div style='font-size:12px; font-weight:bold; letter-spacing:1.2px; color:#263746; text-transform:uppercase; margin-top:30px; margin-bottom:15px;'>Booking Summary</div>"
+
+            mailBody &= "<table width='100%' cellpadding='0' cellspacing='0' border='0' style='font-size:13px;'>"
+
+            mailBody &= "<tr>"
+            mailBody &= "<td width='38%' style='padding:12px 15px; background-color:#f7f8fa; color:#7b8490;'>Customer Name</td>"
+            mailBody &= "<td style='padding:12px 15px; background-color:#f7f8fa; color:#263746; font-weight:bold;'>" & customerName & "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#7b8490;'>Created By</td>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#263746; font-weight:bold;'>" & createdName & "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#7b8490;'>Created Date</td>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#263746; font-weight:bold;'>" & Convert.ToDateTime(bookingData("CreatedDate")).ToString("dd MMM yyyy") & "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#7b8490;'>Booking Data</td>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#263746; font-weight:bold;'>" & dataName & "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#7b8490;'>Roll</td>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#263746; font-weight:bold;'>" & bookingRoll & "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#7b8490;'>Description</td>"
+            mailBody &= "<td style='padding:12px 15px; border-bottom:1px solid #edf0f2; color:#263746; font-weight:bold;'>" & bookingDesc & "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "</table>"
+
+            mailBody &= "</td>"
+            mailBody &= "</tr>"
+
+            ' Internal Team
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:15px 40px 35px;'>"
+
+            mailBody &= "<div style='padding-top:22px; border-top:1px solid #e9ecef;'>"
+
+            mailBody &= "<div style='font-size:13px; font-weight:bold; color:#263746;'>Internal Team – Follow-up Required</div>"
+
+            mailBody &= "<div style='font-size:13px; line-height:1.9; color:#626d79; margin-top:12px;'>"
+            mailBody &= "Hi Team,"
+            mailBody &= "<br /><br />"
+            mailBody &= "The above booking has been deleted. Please take note of this change and ensure any related records, arrangements or pending actions are updated accordingly."
+            mailBody &= "<br /><br />"
+            mailBody &= "Thank you for your attention and cooperation."
+            mailBody &= "</div>"
+
+            mailBody &= "</div>"
+
+            mailBody &= "</td>"
+            mailBody &= "</tr>"
+
+            ' Signature
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:0 40px 35px;'>"
+
+            mailBody &= "<div style='font-size:13px; color:#626d79; line-height:1.8;'>"
+            mailBody &= "Kind Regards,"
+            mailBody &= "<br /><br /><br />"
+            mailBody &= "<span style='font-size:15px; font-weight:bold; color:#263746;'>Reza Andika Pratama</span>"
+            mailBody &= "</div>"
+
+            mailBody &= "</td>"
+            mailBody &= "</tr>"
+
+            ' Footer
+            mailBody &= "<tr>"
+            mailBody &= "<td style='padding:20px 40px; background-color:#f7f8fa; border-top:1px solid #edf0f2; text-align:center;'>"
+            mailBody &= "<div style='font-size:11px; line-height:1.7; color:#9aa2ac;'>"
+            mailBody &= "This is an automatically generated notification.<br />"
+            mailBody &= "Please do not reply directly to this email."
+            mailBody &= "</div>"
+            mailBody &= "</td>"
+            mailBody &= "</tr>"
+
+            mailBody &= "</table>"
+
+            mailBody &= "</td></tr>"
+            mailBody &= "</table>"
+
+            mailBody &= "</body>"
+            mailBody &= "</html>"
+
+            Dim myMail As New MailMessage()
+            myMail.Subject = String.Format("Booking Cancellation – {0}", customerName)
+            myMail.From = New MailAddress(mailServer, mailAlias)
+
+            Dim customerMail As String = GetItemData("SELECT Email FROM CustomerContacts WHERE CustomerId='" & customerId & "' AND [Primary]=1")
+            If String.IsNullOrEmpty(customerMail) Then Exit Sub
+            If Not String.IsNullOrEmpty(customerMail) Then
+                myMail.To.Add(customerMail)
+            End If
+
+            If Not String.IsNullOrEmpty(mailCc) Then
+                For Each thisMail In mailCc.Split(";"c)
+                    If Not String.IsNullOrEmpty(thisMail.Trim()) Then myMail.CC.Add(thisMail.Trim())
+                Next
+            End If
+
+            If Not String.IsNullOrEmpty(mailBcc) Then
+                For Each thisMail In mailBcc.Split(";"c)
+                    If Not String.IsNullOrEmpty(thisMail.Trim()) Then myMail.Bcc.Add(thisMail.Trim())
+                Next
+            End If
+
+            myMail.Body = mailBody
+            myMail.IsBodyHtml = True
+            Dim smtpClient As New SmtpClient()
+            smtpClient.Host = mailHost
+            smtpClient.Port = mailPort
+            smtpClient.EnableSsl = mailEnableSSL
+            smtpClient.DeliveryMethod = SmtpDeliveryMethod.Network
+            smtpClient.Timeout = 120000
+
+            If mailNetworkCredentials Then
+                smtpClient.UseDefaultCredentials = False
+                smtpClient.Credentials = New NetworkCredential(mailAccount, mailPassword)
+            Else
+                smtpClient.UseDefaultCredentials = mailDefaultCredentials
+            End If
+
+            smtpClient.Send(myMail)
+        Catch ex As Exception
+        End Try
+    End Sub
 End Class
 
 Public Class JournalEvents

@@ -73,6 +73,9 @@ Partial Class Setting
 
             UpdateShipment(id, status, shipmentNumber, shipDate, containerNumber, courier, invoiceNumber)
         End If
+        If thisAction = "bookingdelete" Then
+            DeleteBooking()
+        End If
     End Sub
 
     Protected Sub CreateSales()
@@ -353,6 +356,25 @@ Partial Class Setting
             For i As Integer = 0 To salesData.Rows.Count - 1
                 Dim loginId As String = salesData.Rows(i)("Id").ToString()
                 settingClass.JournalSummary(loginId)
+            Next
+        Catch ex As Exception
+        End Try
+    End Sub
+
+    Protected Sub DeleteBooking()
+        Try
+            Dim bookingData As DataTable = settingClass.GetDataTable("SELECT Id FROM Bookings WHERE CAST(DATEADD(DAY, 7, CreatedDate) AS DATE) = CAST(GETDATE() AS DATE) ORDER BY Id ASC")
+            For i As Integer = 0 To bookingData.Rows.Count - 1
+                Dim bookingId As String = bookingData.Rows(i)("Id").ToString()
+                settingClass.DeleteBooking(bookingId)
+
+                Using thisConn As New SqlConnection(myConn)
+                    Using thisCmd As New SqlCommand("UPDATE Bookings SET Status='Deleted' WHERE Id=@Id;", thisConn)
+                        thisCmd.Parameters.AddWithValue("@Id", bookingId)
+                        thisConn.Open()
+                        thisCmd.ExecuteNonQuery()
+                    End Using
+                End Using
             Next
         Catch ex As Exception
         End Try
