@@ -375,6 +375,9 @@ Partial Class Setting
                         thisCmd.ExecuteNonQuery()
                     End Using
                 End Using
+
+                Dim dataLog As Object() = {"Bookings", bookingId, Session("LoginId").ToString(), "Booking Deleted"}
+                settingClass.Logs(dataLog)
             Next
         Catch ex As Exception
         End Try
