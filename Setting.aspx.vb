@@ -321,15 +321,27 @@ Partial Class Setting
 
     Protected Sub UpdateShipment(id As String, status As String, shipNumber As String, shipDate As Date, conNumber As String, courier As String, invNumber As String)
         Try
+            'Using thisConn As New SqlConnection(myConn)
+            '    Using thisCmd As SqlCommand = New SqlCommand("UPDATE OrderHeaders SET Status=@Status, ShipmentNumber=@ShipmentNumber, ShipmentDate=@ShipmentDate, ContainerNumber=@ContainerNumber, Courier=@Courier, InvoiceNumber=@InvoiceNumber WHERE Id=@Id", thisConn)
+            '        thisCmd.Parameters.AddWithValue("@Id", id)
+            '        thisCmd.Parameters.AddWithValue("@ShipmentNumber", shipNumber)
+            '        thisCmd.Parameters.AddWithValue("@ShipmentDate", shipDate)
+            '        thisCmd.Parameters.AddWithValue("@ContainerNumber", conNumber)
+            '        thisCmd.Parameters.AddWithValue("@Courier", courier)
+            '        thisCmd.Parameters.AddWithValue("@Status", status)
+            '        thisCmd.Parameters.AddWithValue("@InvoiceNumber", invNumber)
+            '        thisConn.Open()
+            '        thisCmd.ExecuteNonQuery()
+            '    End Using
+            'End Using
             Using thisConn As New SqlConnection(myConn)
-                Using thisCmd As SqlCommand = New SqlCommand("UPDATE OrderHeaders SET Status=@Status, ShipmentNumber=@ShipmentNumber, ShipmentDate=@ShipmentDate, ContainerNumber=@ContainerNumber, Courier=@Courier, InvoiceNumber=@InvoiceNumber WHERE Id=@Id", thisConn)
+                Using thisCmd As SqlCommand = New SqlCommand("UPDATE OrderHeaders SET Status=@Status, ShipmentNumber=@ShipmentNumber, ShipmentDate=@ShipmentDate, ContainerNumber=@ContainerNumber, Courier=@Courier WHERE Id=@Id", thisConn)
                     thisCmd.Parameters.AddWithValue("@Id", id)
                     thisCmd.Parameters.AddWithValue("@ShipmentNumber", shipNumber)
                     thisCmd.Parameters.AddWithValue("@ShipmentDate", shipDate)
                     thisCmd.Parameters.AddWithValue("@ContainerNumber", conNumber)
                     thisCmd.Parameters.AddWithValue("@Courier", courier)
                     thisCmd.Parameters.AddWithValue("@Status", status)
-                    thisCmd.Parameters.AddWithValue("@InvoiceNumber", invNumber)
                     thisConn.Open()
                     thisCmd.ExecuteNonQuery()
                 End Using
