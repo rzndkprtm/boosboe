@@ -786,7 +786,7 @@
 
                 Dim bottomColourId As String = thisData("BottomColourId").ToString()
                 Dim boeBottomId As String = GetItemData("SELECT BoeId FROM BottomColours WHERE Id='" & bottomColourId & "'")
-                If blindName = "Full Casette" Then boeBottomId = "77"
+                If blindName = "Full Cassette" Then boeBottomId = "77"
 
                 Dim orderType As String = String.Empty
                 If blindName = "Single Blind" Then orderType = "Regular Chain"
