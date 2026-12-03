@@ -1,7 +1,5 @@
 ﻿Imports System.Data
 Imports System.Data.SqlClient
-Imports System.Net
-Imports System.Net.Mail
 
 Partial Class Setting
     Inherits Page
@@ -75,6 +73,9 @@ Partial Class Setting
         End If
         If thisAction = "bookingdelete" Then
             DeleteBooking()
+        End If
+        If thisAction = "reminderticket" Then
+            ReminderTicket()
         End If
     End Sub
 
@@ -171,6 +172,8 @@ Partial Class Setting
         Try
             Dim thisData As DataTable = settingClass.GetDataTable("SELECT Id FROM OrderHeaders WHERE Status='Proforma Sent' AND DueDate=CAST(GETDATE() AS DATE)")
             If thisData.Rows.Count > 0 Then
+                Dim mailingClass As New MailingClass
+
                 For i As Integer = 0 To thisData.Rows.Count - 1
                     Dim thisId As String = thisData.Rows(i)("Id").ToString()
 
@@ -185,136 +188,9 @@ Partial Class Setting
                     Dim dataLog As Object() = {"OrderHeaders", thisId, 2, "Pending Payment Order"}
                     settingClass.Logs(dataLog)
 
-                    ResetProformaOrder(thisId)
+                    mailingClass.ResetProformaOrder(thisId)
                 Next
             End If
-        Catch ex As Exception
-        End Try
-    End Sub
-
-    Public Sub ResetProformaOrder(headerId As String)
-        Try
-            If String.IsNullOrEmpty(headerId) Then Exit Sub
-
-            Dim orderData As DataRow = settingClass.GetDataRow("SELECT OrderHeaders.*, Customers.Name AS CustomerName, Customers.CompanyId AS CompanyId, Customers.Operator AS Operator, OrderHeaders.InvoiceNumber AS InvoiceNumber FROM OrderHeaders LEFT JOIN Customers ON OrderHeaders.CustomerId=Customers.Id WHERE OrderHeaders.Id='" & headerId & "'")
-            If orderData Is Nothing Then Exit Sub
-
-            Dim customerId As String = orderData("CustomerId").ToString()
-            Dim orderId As String = orderData("OrderId").ToString()
-            Dim orderNumber As String = orderData("OrderNumber").ToString()
-            Dim orderName As String = orderData("OrderName").ToString()
-            Dim invoiceNumber As String = orderData("InvoiceNumber").ToString()
-
-            Dim customerName As String = orderData("CustomerName").ToString()
-
-            Dim companyId As String = orderData("CompanyId").ToString()
-            Dim companyName As String = settingClass.GetItemData("SELECT Name FROM Companys WHERE Id='" & companyId & "'")
-            If companyId = "3" Then companyName = "PT Bumi Indah Global"
-
-            Dim mailData As DataRow = settingClass.GetDataRow("SELECT * FROM Mailings WHERE CompanyId='" & companyId & "' AND Name='Reset Proforma Order' AND Status='Active'")
-            If mailData Is Nothing Then Exit Sub
-
-            Dim mailServer As String = mailData("Server").ToString()
-            Dim mailHost As String = mailData("Host").ToString()
-            Dim mailPort As Integer = mailData("Port")
-
-            Dim mailAccount As String = mailData("Account").ToString()
-            Dim mailPassword As String = mailData("Password").ToString()
-            Dim mailAlias As String = mailData("Alias").ToString()
-            Dim mailSubject As String = mailData("Subject").ToString()
-
-            Dim mailTo As String = mailData("To").ToString()
-            Dim mailCc As String = mailData("Cc").ToString()
-            Dim mailBcc As String = mailData("Bcc").ToString()
-
-            Dim mailNetworkCredentials As Boolean = mailData("NetworkCredentials")
-            Dim mailDefaultCredentials As Boolean = mailData("DefaultCredentials")
-            Dim mailEnableSSL As Boolean = mailData("EnableSSL")
-
-            Dim customerMail As DataTable = settingClass.GetDataTable("SELECT Email FROM CustomerContacts CROSS APPLY STRING_SPLIT(Tags, ',') AS thisArray WHERE CustomerId='" & customerId & "' AND thisArray.VALUE='Confirming'")
-            If customerMail.Rows.Count = 0 Then Exit Sub
-
-            Dim mailBody As String = String.Empty
-
-            mailBody = "<span style='font-family: Cambria; font-size: 16px;'>"
-            mailBody &= "<i>- THIS IS AN AUTOMATED EMAIL. KINDLY DO NOT REPLY WITHOUT COPYING OUR TEAM. -</i>"
-            mailBody &= "<br /><br /><br />"
-            mailBody &= "Dear Valued Customer,"
-            mailBody &= "<br /><br />"
-            mailBody &= "This order has been moved to <u><b>Pending Payment</b></u>."
-            mailBody &= "<br /><br />"
-            mailBody &= "Please note that if payment is received after a price change has taken effect, the order will be processed using our <b>latest pricing</b>."
-            mailBody &= "<br /><br />"
-            mailBody &= "If our pricing changes before your payment is received, the order status will be <b>automatically updated to Unsubmitted</b>."
-            mailBody &= "<br />"
-            mailBody &= "The order will be repriced according to our <b>current price list</b>, and you will be <b>required to review and resubmit the order</b> before processing can continue."
-            mailBody &= "<br /><br />"
-            mailBody &= "Thank you for your understanding."
-            mailBody &= "</span>"
-
-            mailBody &= "<br /><br /><br />"
-
-            mailBody &= "<span style='font-family: Cambria; font-size:16px;'>Kind Regards,</span>"
-            mailBody &= "<br /><br /><br />"
-            mailBody &= "<span style='font-family: Cambria; font-size:16px; font-weight: bold;'>" & companyName.ToUpper() & "</span>"
-
-            Dim myMail As New MailMessage()
-
-            Dim subject As String = String.Format("{0} - {1} - {2} - Due Date Order # {3}", customerName, orderNumber, orderName, orderId)
-
-            myMail.Subject = subject
-            myMail.From = New MailAddress(mailServer, mailAlias)
-
-            If customerMail.Rows.Count > 0 Then
-                For i As Integer = 0 To customerMail.Rows.Count - 1
-                    Dim thisEmail As String = customerMail.Rows(i)("Email").ToString()
-                    myMail.To.Add(thisEmail)
-                Next
-            End If
-
-            If Not String.IsNullOrEmpty(mailCc) Then
-                For Each thisMail In mailCc.Split(";"c)
-                    If Not String.IsNullOrEmpty(thisMail.Trim()) Then myMail.CC.Add(thisMail.Trim())
-                Next
-            End If
-
-            If companyId = "2" Then
-                Dim operatorEmail As String = settingClass.GetItemData("SELECT ISNULL(STRING_AGG(Logins.Email, ';'), '') FROM Customers OUTER APPLY STRING_SPLIT(Customers.Operator, ',') operatorArray LEFT JOIN Logins ON Logins.Id = TRY_CAST(operatorArray.value AS INT) WHERE Customers.Id='" & customerId & "';")
-
-                If Not String.IsNullOrEmpty(operatorEmail) Then
-                    Dim emailList() As String = operatorEmail.Split(";"c)
-
-                    For Each email As String In emailList
-                        If Not String.IsNullOrWhiteSpace(email) Then
-                            myMail.CC.Add(email.Trim())
-                        End If
-                    Next
-                End If
-            End If
-
-            If Not String.IsNullOrEmpty(mailBcc) Then
-                For Each thisMail In mailBcc.Split(";"c)
-                    If Not String.IsNullOrEmpty(thisMail.Trim()) Then myMail.Bcc.Add(thisMail.Trim())
-                Next
-            End If
-
-            myMail.IsBodyHtml = True
-            myMail.Body = mailBody
-            Dim smtpClient As New SmtpClient()
-            smtpClient.Host = mailHost
-            smtpClient.Port = mailPort
-            smtpClient.EnableSsl = mailEnableSSL
-            smtpClient.DeliveryMethod = SmtpDeliveryMethod.Network
-            smtpClient.Timeout = 120000
-
-            If mailNetworkCredentials Then
-                smtpClient.UseDefaultCredentials = False
-                smtpClient.Credentials = New NetworkCredential(mailAccount, mailPassword)
-            Else
-                smtpClient.UseDefaultCredentials = mailDefaultCredentials
-            End If
-
-            smtpClient.Send(myMail)
         Catch ex As Exception
         End Try
     End Sub
@@ -366,8 +242,10 @@ Partial Class Setting
         Try
             Dim salesData As DataTable = settingClass.GetDataTable("SELECT Id FROM Logins WHERE RoleId=4 AND LevelId=2")
             For i As Integer = 0 To salesData.Rows.Count - 1
+                Dim mailingClass As New MailingClass
+
                 Dim loginId As String = salesData.Rows(i)("Id").ToString()
-                settingClass.JournalSummary(loginId)
+                mailingClass.JournalSummary(loginId)
             Next
         Catch ex As Exception
         End Try
@@ -377,8 +255,10 @@ Partial Class Setting
         Try
             Dim bookingData As DataTable = settingClass.GetDataTable("SELECT Id FROM Bookings WHERE CAST(DATEADD(DAY, 7, CreatedDate) AS DATE) = CAST(GETDATE() AS DATE) ORDER BY Id ASC")
             For i As Integer = 0 To bookingData.Rows.Count - 1
+                Dim mailingClass As New MailingClass
+
                 Dim bookingId As String = bookingData.Rows(i)("Id").ToString()
-                settingClass.DeleteBooking(bookingId)
+                mailingClass.DeleteBooking(bookingId)
 
                 Using thisConn As New SqlConnection(myConn)
                     Using thisCmd As New SqlCommand("UPDATE Bookings SET Status='Deleted' WHERE Id=@Id;", thisConn)
@@ -397,7 +277,8 @@ Partial Class Setting
 
     Protected Sub JournalReport()
         Try
-            settingClass.JournalReport()
+            Dim mailingClass As New MailingClass
+            mailingClass.JournalReport()
         Catch ex As Exception
         End Try
     End Sub
@@ -407,6 +288,19 @@ Partial Class Setting
             If String.IsNullOrEmpty(inventoryId) Then
 
             End If
+        Catch ex As Exception
+        End Try
+    End Sub
+
+    Protected Sub ReminderTicket()
+        Try
+            Dim ticketData As DataTable = settingClass.GetDataTable("SELECT Tickets.Id AS TicketId FROM Tickets WHERE Tickets.Status='Open' AND EXISTS (SELECT 1 FROM TicketMessages WHERE TicketMessages.TicketId=Tickets.Id AND TicketMessages.SenderType='Internal' AND TicketMessages.CreatedDate<=DATEADD(HOUR, -1, GETDATE()) AND (TicketMessages.ReadBy IS NULL OR LTRIM(RTRIM(TicketMessages.ReadBy))='')) ORDER BY Tickets.CreatedDate DESC;")
+            For i As Integer = 0 To ticketData.Rows.Count - 1
+                Dim mailingClass As New MailingClass
+
+                Dim ticketId As String = ticketData.Rows(i)("TicketId").ToString()
+                mailingClass.TicketReminder(ticketId)
+            Next
         Catch ex As Exception
         End Try
     End Sub
