@@ -210,18 +210,64 @@ Partial Class Setting
             '        thisCmd.ExecuteNonQuery()
             '    End Using
             'End Using
+
+            'Using thisConn As New SqlConnection(myConn)
+            '    Using thisCmd As SqlCommand = New SqlCommand("UPDATE OrderHeaders SET Status=@Status, ShipmentNumber=@ShipmentNumber, ShipmentDate=@ShipmentDate, ContainerNumber=@ContainerNumber, Courier=@Courier WHERE Id=@Id", thisConn)
+            '        thisCmd.Parameters.AddWithValue("@Id", id)
+            '        thisCmd.Parameters.AddWithValue("@ShipmentNumber", shipNumber)
+            '        thisCmd.Parameters.AddWithValue("@ShipmentDate", shipDate)
+            '        thisCmd.Parameters.AddWithValue("@ContainerNumber", conNumber)
+            '        thisCmd.Parameters.AddWithValue("@Courier", courier)
+            '        thisCmd.Parameters.AddWithValue("@Status", status)
+            '        thisConn.Open()
+            '        thisCmd.ExecuteNonQuery()
+            '    End Using
+            'End Using
+
+            Dim thisData As DataRow = settingClass.GetDataRow("SELECT SUM(SellPrice) AS SellPrice, SUM(BuyPrice) AS BuyPrice, SUM(FactoryPrice) AS FactoryPrice FROM OrderCostings WHERE HeaderId='" & id & "' AND Type='Final'")
+            Dim priceSell As Decimal = If(IsDBNull(thisData("SellPrice")), 0D, CDec(thisData("SellPrice")))
+            Dim priceBuy As Decimal = If(IsDBNull(thisData("BuyPrice")), 0D, CDec(thisData("BuyPrice")))
+            Dim priceFactory As Decimal = If(IsDBNull(thisData("FactoryPrice")), 0D, CDec(thisData("FactoryPrice")))
+
+            Dim thisCompanyId As String = settingClass.GetItemData("SELECT Customers.CompanyId FROM OrderHeaders LEFT JOIN Customers ON OrderHeaders.CustomerId=Customers.Id WHERE OrderHeaders.Id='" & id & "'")
+
+            Dim finalSell As Decimal = priceSell + (priceSell * 10 / 100)
+            Dim finalBuy As Decimal = priceBuy + (priceBuy * 10 / 100)
+            Dim finalFactory As Decimal = priceFactory + (priceFactory * 10 / 100)
+            If thisCompanyId = "3" Then
+                finalSell = priceSell + (priceSell * 11 / 100)
+                finalBuy = priceBuy + (priceBuy * 11 / 100)
+                finalFactory = priceFactory + (priceFactory * 11 / 100)
+            End If
+
             Using thisConn As New SqlConnection(myConn)
-                Using thisCmd As SqlCommand = New SqlCommand("UPDATE OrderHeaders SET Status=@Status, ShipmentNumber=@ShipmentNumber, ShipmentDate=@ShipmentDate, ContainerNumber=@ContainerNumber, Courier=@Courier WHERE Id=@Id", thisConn)
+                thisConn.Open()
+
+                Using thisCmd As SqlCommand = New SqlCommand("UPDATE OrderHeaders SET Status='Shipped Out', ShipmentNumber=@ShipmentNumber, ShipmentDate=@ShipmentDate, ContainerNumber=@ContainerNumber, Courier=@Courier WHERE Id=@Id", thisConn)
                     thisCmd.Parameters.AddWithValue("@Id", id)
                     thisCmd.Parameters.AddWithValue("@ShipmentNumber", shipNumber)
-                    thisCmd.Parameters.AddWithValue("@ShipmentDate", shipDate)
+                    thisCmd.Parameters.AddWithValue("@ShipmentDate", If(String.IsNullOrEmpty(shipDate), CType(DBNull.Value, Object), shipDate))
                     thisCmd.Parameters.AddWithValue("@ContainerNumber", conNumber)
                     thisCmd.Parameters.AddWithValue("@Courier", courier)
-                    thisCmd.Parameters.AddWithValue("@Status", status)
-                    thisConn.Open()
                     thisCmd.ExecuteNonQuery()
                 End Using
+
+                Using thisCmd As SqlCommand = New SqlCommand("DELETE FROM OrderSales WHERE Id=@Id; INSERT INTO OrderSales VALUES (@Id, @SellPrice, @BuyPrice, @FactoryPrice, @SellPaid, @BuyPaid, @FactoryPaid, NULL, NULL, NULL)", thisConn)
+                    thisCmd.Parameters.AddWithValue("@Id", id)
+                    thisCmd.Parameters.AddWithValue("@SellPrice", finalSell)
+                    thisCmd.Parameters.AddWithValue("@BuyPrice", finalBuy)
+                    thisCmd.Parameters.AddWithValue("@FactoryPrice", finalFactory)
+                    thisCmd.Parameters.AddWithValue("@SellPaid", 0)
+                    thisCmd.Parameters.AddWithValue("@BuyPaid", 0)
+                    thisCmd.Parameters.AddWithValue("@FactoryPaid", 0)
+                    thisCmd.ExecuteNonQuery()
+                End Using
+
+                thisConn.Close()
             End Using
+
+            Dim dataLog As Object() = {"OrderHeaders", id, "2", "Order Shipment"}
+            settingClass.Logs(dataLog)
         Catch ex As Exception
         End Try
     End Sub
