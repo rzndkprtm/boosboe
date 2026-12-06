@@ -784,11 +784,17 @@
                 Dim chainId As String = thisData("ChainId").ToString()
                 Dim boeChainId As String = GetItemData("SELECT BoeId FROM Chains WHERE Id='" & chainId & "'")
 
+                Dim sideChannel As String = thisData("SideChannel").ToString()
+
                 Dim bottomColourId As String = thisData("BottomColourId").ToString()
                 Dim boeBottomId As String = GetItemData("SELECT BoeId FROM BottomColours WHERE Id='" & bottomColourId & "'")
-                If blindName = "Full Cassette" Then boeBottomId = "77"
+                If blindName = "Cassette" AndAlso sideChannel = "Yes" Then boeBottomId = "77"
 
                 Dim orderType As String = String.Empty
+                If blindName = "Cassette" Then
+                    orderType = "Semi Cassette"
+                    If sideChannel = "Yes" Then orderType = "Full Cassette"
+                End If
                 If blindName = "Single Blind" Then orderType = "Regular Chain"
                 If blindName = "Dual Blinds" Then orderType = "Double Bracket"
                 If blindName = "Link 2 Blinds Dependent" Then orderType = "Link System Dependent 2 Blinds"
@@ -811,15 +817,23 @@
 
                 Dim springAssist As String = thisData("SpringAssist").ToString()
 
-                If blindName = "Single Blind" OrElse blindName = "Full Cassette" OrElse blindName = "Semi Cassette" OrElse blindName = "Wire Guide" Then
+                If blindName = "Single Blind" OrElse blindName = "Cassette" OrElse blindName = "Wire Guide" Then
                     kitId = GetItemData("SELECT KitId FROM ProductKits WHERE ProductId='" & productId & "'")
                     Dim kitName As String = String.Empty
 
                     If tubeName = "Standard" AndAlso controlName = "Chain" Then
                         kitName = String.Format("{0} (LD)", productName)
+                        If blindName = "Cassette" Then
+                            kitName = String.Format("{0} (LD) Semi", productName)
+                        End If
 
                         Dim width As Integer = thisData("Width")
-                        If width > 1810 Then kitName = String.Format("{0} (HD)", productName)
+                        If width > 1810 Then
+                            kitName = String.Format("{0} (HD)", productName)
+                            If blindName = "Cassette" Then
+                                kitName = String.Format("{0} (HD) Full", productName)
+                            End If
+                        End If
 
                         kitId = GetItemData("SELECT KitId FROM ProductKits WHERE ProductId='" & productId & "' AND Name='" & kitName & "'")
                     End If
