@@ -74,8 +74,11 @@ Partial Class Setting
         If thisAction = "bookingdelete" Then
             DeleteBooking()
         End If
-        If thisAction = "reminderticket" Then
-            ReminderTicket()
+        If thisAction = "ticketreminder" Then
+            TicketReminder()
+        End If
+        If thisAction = "ticketclosed" Then
+            TicketClosed()
         End If
     End Sub
 
@@ -311,14 +314,32 @@ Partial Class Setting
         End Try
     End Sub
 
-    Protected Sub ReminderTicket()
+    Protected Sub TicketReminder()
         Try
-            Dim ticketData As DataTable = settingClass.GetDataTable("SELECT Tickets.Id AS TicketId FROM Tickets WHERE Tickets.Status='Open' AND EXISTS (SELECT 1 FROM TicketMessages WHERE TicketMessages.TicketId=Tickets.Id AND TicketMessages.SenderType='Internal' AND TicketMessages.CreatedDate<=DATEADD(HOUR, -1, GETDATE()) AND (TicketMessages.ReadBy IS NULL OR LTRIM(RTRIM(TicketMessages.ReadBy))='')) ORDER BY Tickets.CreatedDate DESC;")
+            Dim ticketData As DataTable = settingClass.GetDataTable("SELECT Tickets.Id AS TicketId FROM Tickets WHERE Tickets.Status='Open' AND EXISTS (SELECT 1 FROM TicketMessages WHERE TicketMessages.TicketId=Tickets.Id AND TicketMessages.SenderType='Internal' AND CAST(TicketMessages.CreatedDate AS DATE)=DATEADD(DAY,-1,CAST(GETDATE() AS DATE)) AND (TicketMessages.ReadBy IS NULL OR LTRIM(RTRIM(TicketMessages.ReadBy))='')) ORDER BY Tickets.CreatedDate DESC;")
             For i As Integer = 0 To ticketData.Rows.Count - 1
                 Dim mailingClass As New MailingClass
 
                 Dim ticketId As String = ticketData.Rows(i)("TicketId").ToString()
                 mailingClass.TicketReminder(ticketId)
+            Next
+        Catch ex As Exception
+        End Try
+    End Sub
+
+    Protected Sub TicketClosed()
+        Try
+            Dim ticketData As DataTable = settingClass.GetDataTable("SELECT Tickets.Id AS TicketId FROM Tickets WHERE Tickets.Status='Open' AND EXISTS (SELECT 1 FROM TicketMessages WHERE TicketMessages.TicketId=Tickets.Id AND TicketMessages.SenderType='Internal' AND CAST(TicketMessages.CreatedDate AS DATE)=DATEADD(DAY,-2,CAST(GETDATE() AS DATE)) AND (TicketMessages.ReadBy IS NULL OR LTRIM(RTRIM(TicketMessages.ReadBy))='')) ORDER BY Tickets.CreatedDate DESC;")
+            For i As Integer = 0 To ticketData.Rows.Count - 1
+                Dim ticketId As String = ticketData.Rows(i)("TicketId").ToString()
+
+                Using thisConn As New SqlConnection(myConn)
+                    Using thisCmd As New SqlCommand("UPDATE Tickets SET Status='Clsoed', ClosedDate=GETDATE(), ClosedBy=2 WHERE Id=@Id;", thisConn)
+                        thisCmd.Parameters.AddWithValue("@Id", ticketId)
+                        thisConn.Open()
+                        thisCmd.ExecuteNonQuery()
+                    End Using
+                End Using
             Next
         Catch ex As Exception
         End Try
