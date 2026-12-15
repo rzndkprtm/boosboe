@@ -200,21 +200,26 @@ Partial Class Setting
 
     Protected Sub UpdateShipment(id As String, status As String, shipNumber As String, shipDate As Date, conNumber As String, courier As String, invNumber As String)
         Try
-            'Dim thisData As DataRow = settingClass.GetDataRow("SELECT SUM(SellPrice) AS SellPrice, SUM(BuyPrice) AS BuyPrice, SUM(FactoryPrice) AS FactoryPrice FROM OrderCostings WHERE HeaderId='" & id & "' AND Type='Final'")
-            'Dim priceSell As Decimal = If(IsDBNull(thisData("SellPrice")), 0D, CDec(thisData("SellPrice")))
-            'Dim priceBuy As Decimal = If(IsDBNull(thisData("BuyPrice")), 0D, CDec(thisData("BuyPrice")))
-            'Dim priceFactory As Decimal = If(IsDBNull(thisData("FactoryPrice")), 0D, CDec(thisData("FactoryPrice")))
+            Dim thisCompanyId As String = "2"
 
-            'Dim thisCompanyId As String = settingClass.GetItemData("SELECT Customers.CompanyId FROM OrderHeaders LEFT JOIN Customers ON OrderHeaders.CustomerId=Customers.Id WHERE OrderHeaders.Id='" & id & "'")
+            Dim statusPaid As Boolean = settingClass.GetItemData_Boolean("SELECT Payment FROM OrderHeaders WHERE Id='" & statusPaid & "'")
 
-            'Dim finalSell As Decimal = priceSell + (priceSell * 10 / 100)
-            'Dim finalBuy As Decimal = priceBuy + (priceBuy * 10 / 100)
-            'Dim finalFactory As Decimal = priceFactory + (priceFactory * 10 / 100)
-            'If thisCompanyId = "3" Then
-            '    finalSell = priceSell + (priceSell * 11 / 100)
-            '    finalBuy = priceBuy + (priceBuy * 11 / 100)
-            '    finalFactory = priceFactory + (priceFactory * 11 / 100)
-            'End If
+            Dim thisData As DataRow = settingClass.GetDataRow("SELECT SUM(SellPrice) AS SellPrice, SUM(BuyPrice) AS BuyPrice, SUM(FactoryPrice) AS FactoryPrice FROM OrderCostings WHERE HeaderId='" & id & "' AND Type='Final'")
+            Dim priceSell As Decimal = If(IsDBNull(thisData("SellPrice")), 0D, CDec(thisData("SellPrice")))
+            Dim priceBuy As Decimal = If(IsDBNull(thisData("BuyPrice")), 0D, CDec(thisData("BuyPrice")))
+            Dim priceFactory As Decimal = If(IsDBNull(thisData("FactoryPrice")), 0D, CDec(thisData("FactoryPrice")))
+
+            Dim finalSell As Decimal = priceSell + (priceSell * 10 / 100)
+            Dim finalBuy As Decimal = priceBuy + (priceBuy * 10 / 100)
+            Dim finalFactory As Decimal = priceFactory + (priceFactory * 10 / 100)
+            If thisCompanyId = "3" Then
+                finalSell = priceSell + (priceSell * 11 / 100)
+                finalBuy = priceBuy + (priceBuy * 11 / 100)
+                finalFactory = priceFactory + (priceFactory * 11 / 100)
+            End If
+
+            Dim amountSell As Decimal = 0D
+            If statusPaid = True Then amountSell = finalSell
 
             Using thisConn As New SqlConnection(myConn)
                 thisConn.Open()
@@ -228,16 +233,14 @@ Partial Class Setting
                     thisCmd.ExecuteNonQuery()
                 End Using
 
-                'Using thisCmd As SqlCommand = New SqlCommand("DELETE FROM OrderSales WHERE Id=@Id; INSERT INTO OrderSales VALUES (@Id, @SellPrice, @BuyPrice, @FactoryPrice, @SellPaid, @BuyPaid, @FactoryPaid, NULL, NULL, NULL)", thisConn)
-                '    thisCmd.Parameters.AddWithValue("@Id", id)
-                '    thisCmd.Parameters.AddWithValue("@SellPrice", finalSell)
-                '    thisCmd.Parameters.AddWithValue("@BuyPrice", finalBuy)
-                '    thisCmd.Parameters.AddWithValue("@FactoryPrice", finalFactory)
-                '    thisCmd.Parameters.AddWithValue("@SellPaid", 0)
-                '    thisCmd.Parameters.AddWithValue("@BuyPaid", 0)
-                '    thisCmd.Parameters.AddWithValue("@FactoryPaid", 0)
-                '    thisCmd.ExecuteNonQuery()
-                'End Using
+                Using thisCmd As New SqlCommand("INSERT INTO OrderSales SELECT NEWID(), @HeaderId, V.Type, OH.InvoiceNumber, CASE WHEN V.Type = 'Sell' THEN OH.InvoiceDate END, CASE WHEN V.Type IN ('Sell', 'Factory') THEN OH.DueDate END, CASE WHEN V.Type = 'Sell' THEN OH.Collector END, CASE WHEN V.Type = 'Sell' THEN OH.Payment ELSE 0 END, CASE WHEN V.Type = 'Sell' THEN OH.PaymentDate END, V.Price, V.Amount, NULL FROM OrderHeaders OH CROSS JOIN (VALUES ('Sell', @SellPrice, @SellAmount), ('Buy', @BuyPrice, 0), ('Factory', @FactoryPrice, 0)) V(Type, Price, Amount) WHERE OH.Id = @HeaderId", thisConn)
+                    thisCmd.Parameters.AddWithValue("@HeaderId", id)
+                    thisCmd.Parameters.AddWithValue("@SellPrice", finalSell)
+                    thisCmd.Parameters.AddWithValue("@SellAmount", amountSell)
+                    thisCmd.Parameters.AddWithValue("@BuyPrice", finalBuy)
+                    thisCmd.Parameters.AddWithValue("@FactoryPrice", finalFactory)
+                    thisCmd.ExecuteNonQuery()
+                End Using
 
                 thisConn.Close()
             End Using
