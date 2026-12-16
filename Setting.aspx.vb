@@ -233,8 +233,9 @@ Partial Class Setting
                     thisCmd.ExecuteNonQuery()
                 End Using
 
-                Using thisCmd As New SqlCommand("INSERT INTO OrderSales SELECT NEWID(), @HeaderId, V.Type, OH.InvoiceNumber, CASE WHEN V.Type = 'Sell' THEN OH.InvoiceDate END, CASE WHEN V.Type IN ('Sell', 'Factory') THEN OH.DueDate END, CASE WHEN V.Type = 'Sell' THEN OH.Collector END, CASE WHEN V.Type = 'Sell' THEN OH.Payment ELSE 0 END, CASE WHEN V.Type = 'Sell' THEN OH.PaymentDate END, V.Price, V.Amount, NULL FROM OrderHeaders OH CROSS JOIN (VALUES ('Sell', @SellPrice, @SellAmount), ('Buy', @BuyPrice, 0), ('Factory', @FactoryPrice, 0)) V(Type, Price, Amount) WHERE OH.Id = @HeaderId", thisConn)
+                Using thisCmd As New SqlCommand("INSERT INTO OrderSales SELECT NEWID(), @HeaderId, V.Type, CASE WHEN V.Type = 'Buy' THEN @InvoiceNumber ELSE OH.InvoiceNumber END, CASE WHEN V.Type = 'Sell' THEN OH.InvoiceDate END, CASE WHEN V.Type IN ('Sell', 'Factory') THEN OH.DueDate END, CASE WHEN V.Type = 'Sell' THEN OH.Collector END, CASE WHEN V.Type = 'Sell' THEN OH.Payment ELSE 0 END, CASE WHEN V.Type = 'Sell' THEN OH.PaymentDate END, V.Price, V.Amount, NULL FROM OrderHeaders OH CROSS JOIN (VALUES ('Sell', @SellPrice, @SellAmount), ('Buy', @BuyPrice, 0), ('Factory', @FactoryPrice, 0)) V(Type, Price, Amount) WHERE OH.Id = @HeaderId", thisConn)
                     thisCmd.Parameters.AddWithValue("@HeaderId", id)
+                    thisCmd.Parameters.AddWithValue("@InvoiceNumber", invNumber)
                     thisCmd.Parameters.AddWithValue("@SellPrice", finalSell)
                     thisCmd.Parameters.AddWithValue("@SellAmount", amountSell)
                     thisCmd.Parameters.AddWithValue("@BuyPrice", finalBuy)
