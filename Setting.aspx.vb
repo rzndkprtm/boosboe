@@ -320,13 +320,13 @@ Partial Class Setting
 
     Protected Sub TicketReminder()
         Try
-            Dim ticketData As DataTable = settingClass.GetDataTable("SELECT Tickets.Id AS TicketId FROM Tickets WHERE Tickets.Status='Open' AND EXISTS (SELECT 1 FROM TicketMessages WHERE TicketMessages.TicketId=Tickets.Id AND TicketMessages.SenderType='Internal' AND CAST(TicketMessages.CreatedDate AS DATE)=DATEADD(DAY,-1,CAST(GETDATE() AS DATE)) AND (TicketMessages.ReadBy IS NULL OR LTRIM(RTRIM(TicketMessages.ReadBy))='')) ORDER BY Tickets.CreatedDate DESC;")
-            For i As Integer = 0 To ticketData.Rows.Count - 1
-                Dim mailingClass As New MailingClass
+            'Dim ticketData As DataTable = settingClass.GetDataTable("SELECT Tickets.Id AS TicketId FROM Tickets WHERE Tickets.Status='Open' AND EXISTS (SELECT 1 FROM TicketMessages WHERE TicketMessages.TicketId=Tickets.Id AND TicketMessages.SenderType='Internal' AND CAST(TicketMessages.CreatedDate AS DATE)=DATEADD(DAY,-1,CAST(GETDATE() AS DATE)) AND (TicketMessages.ReadBy IS NULL OR LTRIM(RTRIM(TicketMessages.ReadBy))='')) ORDER BY Tickets.CreatedDate DESC;")
+            'For i As Integer = 0 To ticketData.Rows.Count - 1
+            '    Dim mailingClass As New MailingClass
 
-                Dim ticketId As String = ticketData.Rows(i)("TicketId").ToString()
-                mailingClass.TicketReminder(ticketId)
-            Next
+            '    Dim ticketId As String = ticketData.Rows(i)("TicketId").ToString()
+            '    mailingClass.TicketReminder(ticketId)
+            'Next
         Catch ex As Exception
         End Try
     End Sub
